@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Linear Wave Theory • Interactive Wave Field (Dispersion)</title>
+<style>
+  :root{
+    --bg:#0c1623; --panel:#101c2b; --ink:#e8f0ff; --muted:#a9bbd9;
+    --accent:#40c4ff; --accent2:#b388ff; --good:#2bd67b; --warn:#ffcf5c; --bad:#ff6363;
+    --grid:#1a2a40; --border:#0f2236;
+  }
+  *{box-sizing:border-box}
+  html,body{
+  margin:0;height:100%;
+  background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Helvetica Neue",Arial;
+  font-size: 18px;   
+}
+  .app{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto 1fr;
+    grid-template-areas:"toolbar toolbar" "panel canvas";height:100vh}
+  header{grid-area:toolbar;display:flex;align-items:center;gap:14px;padding:12px 16px;
+    border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0f2032,#0d1b2b)}
+  header h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.2px}
+  header .badge{font-size:12px;color:var(--muted)}
+  #status{margin-left:auto;font-size:14px;color:var(--muted)}
+  aside.panel{grid-area:panel;background:var(--panel);border-right:1px solid var(--border);
+    padding:14px 14px 18px;overflow:auto}
+  .group{margin-bottom:16px;padding-bottom:12px;border-bottom:1px dashed #223654}
+  .group:last-child{border-bottom:none}
+  .group h3{margin:0 0 8px 0;font-size:13px;color:#cfe2ff;text-transform:uppercase;letter-spacing:.8px}
+  label{display:flex;align-items:center;gap:8px;margin:6px 0 8px 0;font-size:16px;color:var(--ink)}
+  input[type="range"], input[type="number"], select, button{
+    width:100%;background:#0b1a29;color:var(--ink);border:1px solid #1e3350;border-radius:10px;
+    padding:8px 10px;font-size:14px;outline:none
+  }
+  input[type="range"]{padding:0;height:32px}
+  input[type="number"]{padding:7px 10px}
+  button{cursor:pointer;transition:.15s ease background,.15s ease transform}
+  button:hover{background:#0f2338}
+  button:active{transform:translateY(1px)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .muted{color:var(--muted);font-size:14px;line-height:1.35}
+  .kbd{display:inline-block;border:1px solid #27476f;background:#0d1d30;border-radius:6px;padding:2px 6px;font-size:12px}
+  .metric{background:#0d1d30;border:1px solid #1d3556;border-radius:10px;padding:10px 10px;font-size:13px;color:#d8e6ff}
+  .metric b{color:#ffffff}
+  .chipbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:#0d1d30;border:1px solid #1d3556;border-radius:999px;padding:6px 10px;font-size:12.5px}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .dot.a{background:var(--accent)} .dot.b{background:var(--accent2)} .dot.c{background:var(--warn)} .dot.d{background:var(--good)}
+  .canvas-wrap{grid-area:canvas;position:relative}
+  canvas#view{display:block;width:100%;height:100%;background:conic-gradient(from 180deg at 50% 50%,#0c1726,#0b1a2b 40%,#0b1a2b 60%,#0c1726)}
+  .overlay{
+    position:absolute;left:14px;top:14px;pointer-events:none;
+    font-size:15px;color:#d8e6ff;background:rgba(13,29,48,0.72);border:1px solid rgba(29,53,86,0.85);
+    padding:10px 10px;border-radius:12px;backdrop-filter:blur(2px);
+    max-width:min(520px,calc(100% - 28px));
+  }
+  .overlay .line{display:flex;gap:10px;flex-wrap:wrap}
+  .overlay .line span{white-space:nowrap}
+  .overlay b{color:#fff}
+  .help{
+    margin-top:8px;font-size:14px;color:#bed3ff
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Linear Wave Theory</h1>
+    <span class="badge">wave field + dispersion (ω² = g k tanh(kh))</span>
+    <div id="status">Running</div>
+  </header>
+
+  <aside class="panel" aria-label="Controls">
+    <div class="group">
+      <h3>Wave Parameters</h3>
+
+      <div class="row">
+        <div>
+          <label for="T">Period T (s)</label>
+          <input type="range" id="T" min="1" max="25" step="0.1" value="8.0" />
+          <div class="muted">Shortcut: <span class="kbd">[</span> / <span class="kbd">]</span></div>
+        </div>
+        <div>
+          <label for="h">Depth h (m)</label>
+          <input type="range" id="h" min="0.5" max="200" step="0.5" value="20" />
+          <div class="muted">Shortcut: <span class="kbd">-</span> / <span class="kbd">=</span></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="a">Amplitude a (m)</label>
+          <input type="range" id="a" min="0.01" max="2.5" step="0.01" value="0.6" />
+        </div>
+        <div>
+          <label for="g">Gravity g (m/s²)</label>
+          <input type="number" id="g" min="1" max="30" step="0.01" value="9.81" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="viewN">View width (in wavelengths)</label>
+          <input type="range" id="viewN" min="1" max="6" step="0.25" value="3.0" />
+          <div class="muted">Keeps ~constant number of crests on-screen.</div>
+        </div>
+        <div>
+          <label for="speed">Animation speed</label>
+          <input type="range" id="speed" min="0.1" max="3.0" step="0.1" value="1.0" />
+          <div class="muted">Shortcut: <span class="kbd">Space</span> pause</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="group">
+      <h3>Computed from Dispersion</h3>
+      <div class="metric" id="metrics">—</div>
+      <div class="chipbar" aria-label="Legend">
+        <span class="chip"><span class="dot a"></span>u, w velocity arrows</span>
+        <span class="chip"><span class="dot b"></span>color field (selected)</span>
+        <span class="chip"><span class="dot c"></span>free surface η(x,t)</span>
+        <span class="chip"><span class="dot d"></span>tracer particles</span>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Visualization Options & Reflection</h3>
+      <label for="field">Color field (in water column)
+        <select id="field">
+          <option value="none">None</option>
+          <option value="phi">Velocity potential ϕ</option>
+          <option value="u">Horizontal velocity u</option>
+          <option value="w">Vertical velocity w</option>
+          <option value="pdyn">Dynamic pressure p' (scaled by ρ)</option>
+        </select>
+      </label>
+
+      <div class="row">
+        <label style="margin:0">
+          <input type="checkbox" id="arrows" checked style="width:auto" />
+          <span>Show velocity arrows</span>
+        </label>
+        <label style="margin:0">
+          <input type="checkbox" id="tracers" checked style="width:auto" />
+          <span>Show tracers</span>
+        </label>
+      </div>
+
+      <label style="margin:6px 0 0 0">
+        <input type="checkbox" id="wall" checked style="width:auto" />
+        <span>Reflecting wall at right boundary</span>
+      </label>
+
+      <label style="margin:6px 0 0 0">
+        <input type="checkbox" id="transient" checked style="width:auto" />
+        <span>Transient wave train </span>
+      </label>
+
+      <div class="row" style="margin-top:8px">
+        <div>
+          <label for="frontStart">Wavefront start (λ)</label>
+          <input type="range" id="frontStart" min="0" max="3" step="0.25" value="1.0" />
+          <div class="muted">At t=0, the wavefront begins this far left of x=0.</div>
+        </div>
+        <div>
+          <label for="frontWidth">Wavefront smoothness </label>
+          <input type="range" id="frontWidth" min="0.05" max="1.0" step="0.05" value="0.25" />
+          <div class="muted">Smaller → sharper.</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="resetTracers">Reset tracers</button>
+        <button id="resetTime">Reset time</button>
+      </div>
+
+      <div class="help">
+        Click in the water to add a tracer at that mean position (X<sub>0</sub>, Z<sub>0</sub>).<br>
+        Shortcuts: <span class="kbd">Space</span> pause · <span class="kbd">R</span> reset tracers · <span class="kbd">0</span> reset time
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>Shoaling &amp; Breaking</h3>
+
+      <label style="margin:0">
+        <input type="checkbox" id="shoalOn" style="width:auto" />
+        <span>Enable sloping beach + shoaling + depth-limited breaking</span>
+      </label>
+
+      <div class="row" style="margin-top:8px">
+        <div>
+          <label for="hRight">Shore depth h<sub>right</sub> (m)</label>
+          <input type="range" id="hRight" min="0.2" max="50" step="0.1" value="2.0" />
+          <div class="muted">Depth at the right edge.</div>
+        </div>
+        <div>
+          <label for="slopeStart">Slope starts at x/L</label>
+          <input type="range" id="slopeStart" min="0.20" max="0.95" step="0.01" value="0.65" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="gamma">Breaker index γ (H/h)</label>
+          <input type="range" id="gamma" min="0.40" max="1.00" step="0.01" value="0.78" />
+          <div class="muted">Depth-limited breaking (typical γ≈0.78).</div>
+        </div>
+        <div>
+          <label style="margin:0">
+            <input type="checkbox" id="showBreaking" checked style="width:auto" />
+            <span>Show breakpoint + foam</span>
+          </label>
+          <div class="muted" style="margin-top:6px">
+            Uses local dispersion + a shoaling coefficient.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h3>What this demo assumes</h3>
+      <div class="muted">
+        Plane progressive wave in +x with small amplitude (linear theory).
+        Optional: a reflecting wall at the right boundary (rigid wall, u=0).
+        Optional: a sloping beach on the right with qualitative shoaling + depth-limited breaking (H ≤ γh) layered on top of the linear solution.
+      </div>
+    </div>
+
+  </aside>
+
+  <div class="canvas-wrap">
+    <canvas id="view" aria-label="Wave field visualization"></canvas>
+    <div class="overlay" id="overlay"></div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   Coordinate systems:
+   - world: x (m) positive right, z (m) positive up, mean free surface at z=0
+   - screen: px, py with py positive down
+   ========================================================= */
+
+const canvas = document.getElementById("view");
+const ctx = canvas.getContext("2d", { alpha:false });
+let DPR = Math.max(1, window.devicePixelRatio || 1);
+
+const state = {
+  t: 0,
+  paused: false,
+  last: performance.now(),
+  speed: 1.0,
+
+  // parameters
+  a: 0.6,   // amplitude [m]
+  T: 20.0,   // period [s]
+  h: 20.0,  // depth [m]
+  g: 9.81,
+
+  // shoaling / breaking (optional)
+  shoalOn: false,
+  hRight: 2.0,
+  slopeStartFrac: 0.65,
+  gamma: 0.78,
+  showBreaking: true,
+
+  // derived
+  omega: 0,
+  k: 0,
+  lambda: 0,
+  c: 0,
+  cg: 0,
+  kh: 0,
+  regime: "",
+
+  // view window width in wavelengths
+  viewN: 3.0,
+
+  // display options
+  showArrows: true,
+  showTracers: true,
+  field: "pdyn",
+
+  // boundary options
+  reflectWall: false, // if true: right edge is a rigid vertical wall (u=0)
+
+  // transient forcing (a wave train that *enters* from the left)
+  // Uses a smooth step envelope moving at cg.
+  transient: true,
+  frontStartLambda: 1.0,  // at t=0, wavefront is at x = -frontStartLambda*lambda
+  frontWidthLambda: 0.25, // smoothness length scale of the wavefront
+  frontStartM: 0,
+  frontWidthM: 0,
+
+  // tracers: particle positions + trail
+  tracers: [],
+  trailMax: 220
+};
+
+const view = { W: 0, H: 0 };
+const world = {
+  x0: 0,
+  x1: 1,
+  z0: -20,
+  z1: +3
+};
+
+// Shoaling profile (precomputed along x, uniform spacing)
+const shoal = {
+  N: 900,
+  x0: 0,
+  dx: 1,
+  invDx: 1,
+  h: [],
+  k: [],
+  cg: [],
+  a: [],
+  theta: [],
+  tau: [],
+  brk: [],
+  xBreak: NaN,
+  thetaL: 0,
+  tauL: 0,
+  kMax: 0,
+  uScaleMax: 0,
+  wScaleMax: 0
+};
+
+
+/* ===== Utilities ===== */
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+function fmt(x, n=3){
+  if (!Number.isFinite(x)) return "—";
+  const abs = Math.abs(x);
+  if (abs !== 0 && (abs < 1e-3 || abs > 1e4)) return x.toExponential(n);
+  return x.toFixed(n);
+}
+
+function hexToRgb(hex){
+  const h = hex.replace("#","");
+  const n = parseInt(h,16);
+  const r = (n>>16)&255, g=(n>>8)&255, b=n&255;
+  return {r,g,b};
+}
+const rgbBg = hexToRgb("#0b1a29");
+const rgbA  = hexToRgb(getComputedStyle(document.documentElement).getPropertyValue("--accent").trim());
+const rgbB  = hexToRgb(getComputedStyle(document.documentElement).getPropertyValue("--accent2").trim());
+
+function mixRGB(c0, c1, t){
+  t = clamp(t,0,1);
+  return {
+    r: Math.round(lerp(c0.r,c1.r,t)),
+    g: Math.round(lerp(c0.g,c1.g,t)),
+    b: Math.round(lerp(c0.b,c1.b,t))
+  };
+}
+function rgba(c, a){ return `rgba(${c.r},${c.g},${c.b},${a})`; }
+
+/* ===== Resizing ===== */
+function resize(){
+  DPR = Math.max(1, window.devicePixelRatio || 1);
+
+  const rect = canvas.parentElement.getBoundingClientRect();
+  view.W = Math.max(760, rect.width | 0);
+  view.H = Math.max(520, rect.height | 0);
+
+  canvas.width  = (view.W * DPR) | 0;
+  canvas.height = (view.H * DPR) | 0;
+  canvas.style.width  = view.W + "px";
+  canvas.style.height = view.H + "px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+/* ===== World ↔ screen mapping ===== */
+function toScreen(x, z){
+  const px = (x - world.x0) / (world.x1 - world.x0) * view.W;
+  const py = (world.z1 - z) / (world.z1 - world.z0) * view.H;
+  return {x:px, y:py};
+}
+function toWorld(px, py){
+  const x = world.x0 + (px / view.W) * (world.x1 - world.x0);
+  const z = world.z1 - (py / view.H) * (world.z1 - world.z0);
+  return {x,z};
+}
+function inWater(z){ return z <= 0 && z >= -state.h; }
+
+/* =========================================================
+   Physics (linear wave theory)
+   η(x,t) = a cos(k x − ω t)
+   dispersion: ω² = g k tanh(k h)
+   ϕ(x,z,t) = (a g / ω) * cosh[k(z+h)]/cosh(kh) * sin(kx − ωt)
+   u = ∂ϕ/∂x,  w = ∂ϕ/∂z
+   ========================================================= */
+
+function solveWaveNumber(omega, h, g){
+  // Robust solver for k > 0 given ω, h, g
+  if (!(omega>0) || !(h>0) || !(g>0)) return NaN;
+
+  const shallow = omega / Math.sqrt(g*h);
+  const deep = (omega*omega) / g;
+  let k = (deep*h < 1.0) ? shallow : deep;
+  k = Math.max(k, 1e-8);
+
+  const maxIter = 30;
+  for (let i=0;i<maxIter;i++){
+    const kh = k*h;
+    const th = Math.tanh(kh);
+    const sech = 1/Math.cosh(kh);
+    const sech2 = sech*sech;
+
+    const f  = omega*omega - g*k*th;
+    const df = -g*(th + kh*sech2);
+
+    const step = f/df;
+    k -= step;
+
+    if (!Number.isFinite(k) || k<=0) break;
+    if (Math.abs(step) < 1e-12*Math.max(1,k)) return k;
+  }
+
+  // Bisection fallback
+  let lo = 0.0;
+  let hi = Math.max(deep, shallow, 1e-6);
+  function fK(kk){
+    return omega*omega - g*kk*Math.tanh(kk*h);
+  }
+  // find hi such that f(hi) < 0
+  let fhi = fK(hi);
+  let guard = 0;
+  while (fhi > 0 && guard++ < 80){
+    hi *= 2;
+    fhi = fK(hi);
+    if (hi > 1e7) break;
+  }
+  if (!(fhi < 0)) return NaN;
+
+  for (let it=0; it<70; it++){
+    const mid = 0.5*(lo+hi);
+    const fm = fK(mid);
+    if (fm > 0) lo = mid; else hi = mid;
+  }
+  return 0.5*(lo+hi);
+}
+
+function updateDerived(){
+  state.omega = 2*Math.PI / state.T;
+  state.k = solveWaveNumber(state.omega, state.h, state.g);
+
+  if (!Number.isFinite(state.k) || state.k <= 0){
+    state.lambda = NaN; state.c = NaN; state.cg = NaN; state.kh = NaN; state.regime = "—";
+    return;
+  }
+
+  state.lambda = 2*Math.PI / state.k;
+  state.c = state.omega / state.k;
+
+  state.kh = state.k * state.h;
+  const kh = state.kh;
+  const n = 0.5 * (1 + (2*kh)/Math.sinh(2*kh)); // group factor
+  state.cg = n * state.c;
+
+  // Regime thresholds (dimensionless):
+  // - shallow: kh < π/10
+  // - deep:    kh > π
+  const khShallow = Math.PI / 10;
+  const khDeep = Math.PI;
+
+  if (kh < khShallow) state.regime = "shallow (kh < π/10)";
+  else if (kh > khDeep) state.regime = "deep (kh > π)";
+  else state.regime = "intermediate";
+
+  // update view extents based on wavelength and depth
+  const Lx = state.viewN * state.lambda;
+  world.x0 = 0;
+  world.x1 = Lx;
+
+  world.z0 = -state.h;
+  // show a bit of air above mean surface, but don't let it dwarf the plot
+  const zTop = Math.max(2*state.a, 0.12*state.h, 0.6);
+  world.z1 = zTop;
+
+  // transient wavefront settings (in meters)
+  state.frontStartM = state.frontStartLambda * state.lambda;
+  state.frontWidthM = Math.max(1e-6, state.frontWidthLambda * state.lambda);
+}
+
+function phaseI(x, t){ return state.k*x - state.omega*t; }
+function wallX(){ return world.x1; } // right boundary (world coords)
+function phaseR(x, t){
+  // Reflected wave: mirror about x = L so that u=∂ϕ/∂x = 0 at x=L
+  const L = wallX();
+  return state.k*(2*L - x) - state.omega*t;
+}
+
+function ramp01(s){
+  // Smooth approximation to Heaviside step: 0→1 transition.
+  // s is dimensionless.
+  return 0.5*(1 + Math.tanh(s));
+}
+
+function envelopeIncident(x, t){
+  if (!state.transient) return 1.0;
+  if (!Number.isFinite(state.cg) || state.cg <= 0) return 1.0;
+  const w = state.frontWidthM || 1e-6;
+  const xStart = state.frontStartM || 0;
+  const s = (state.cg*t - x - xStart) / w;
+  return ramp01(s);
+}
+
+function envelopeReflected(x, t){
+  if (!state.transient) return 1.0;
+  if (!Number.isFinite(state.cg) || state.cg <= 0) return 1.0;
+  const L = wallX();
+  const w = state.frontWidthM || 1e-6;
+  const xStart = state.frontStartM || 0;
+  // Reflection front launches from the wall when the *incident envelope* reaches x=L.
+  const s = (state.cg*t - (2*L - x) - xStart) / w;
+  return ramp01(s);
+}
+
+function eta(x, t){
+  const phI = phaseI(x,t);
+  const AI = envelopeIncident(x,t);
+  let out = AI * Math.cos(phI);
+
+  if (state.reflectWall){
+    const phR = phaseR(x,t);
+    const AR = envelopeReflected(x,t);
+    out += AR * Math.cos(phR);
+  }
+  return state.a * out;
+}
+
+function phi(x, z, t){
+  const kh = state.k * state.h;
+  const kz = state.k * (z + state.h);
+  const shape = (Math.cosh(kz) / Math.cosh(kh));
+  const coef  = (state.a * state.g / state.omega) * shape;
+
+  const phI = phaseI(x,t);
+  const AI = envelopeIncident(x,t);
+  let out = AI * Math.sin(phI);
+
+  if (state.reflectWall){
+    const phR = phaseR(x,t);
+    const AR = envelopeReflected(x,t);
+    out += AR * Math.sin(phR);
+  }
+  return coef * out;
+}
+
+function uVel(x, z, t){
+  const kh = state.k * state.h;
+  const kz = state.k * (z + state.h);
+  const shape = (Math.cosh(kz) / Math.cosh(kh));
+  const coef  = (state.a * state.g * state.k / state.omega) * shape;
+
+  const phI = phaseI(x,t);
+  const AI = envelopeIncident(x,t);
+  let out = AI * Math.cos(phI);
+
+  if (state.reflectWall){
+    const phR = phaseR(x,t);
+    const AR = envelopeReflected(x,t);
+    // minus sign because ∂/∂x of sin(k(2L-x)-ωt) introduces -k
+    out -= AR * Math.cos(phR);
+  }
+  return coef * out;
+}
+
+function wVel(x, z, t){
+  const kh = state.k * state.h;
+  const kz = state.k * (z + state.h);
+  const shape = (Math.sinh(kz) / Math.cosh(kh));
+  const coef  = (state.a * state.g * state.k / state.omega) * shape;
+
+  const phI = phaseI(x,t);
+  const AI = envelopeIncident(x,t);
+  let out = AI * Math.sin(phI);
+
+  if (state.reflectWall){
+    const phR = phaseR(x,t);
+    const AR = envelopeReflected(x,t);
+    out += AR * Math.sin(phR);
+  }
+  return coef * out;
+}
+
+function pDynOverRho(x, z, t){
+  // dynamic pressure / ρ = -∂ϕ/∂t
+  const kh = state.k * state.h;
+  const kz = state.k * (z + state.h);
+  const shape = (Math.cosh(kz) / Math.cosh(kh));
+  const coef  = (state.a * state.g) * shape;
+
+  const phI = phaseI(x,t);
+  const AI = envelopeIncident(x,t);
+  let out = AI * Math.cos(phI);
+
+  if (state.reflectWall){
+    const phR = phaseR(x,t);
+    const AR = envelopeReflected(x,t);
+    out += AR * Math.cos(phR);
+  }
+  return coef * out;
+}
+
+/* ===== Field selection for color map ===== */
+
+function fieldValue(kind, x, z, t){
+  if (kind === "phi") return phi(x,z,t);
+  if (kind === "u") return uVel(x,z,t);
+  if (kind === "w") return wVel(x,z,t);
+  if (kind === "pdyn") return pDynOverRho(x,z,t);
+  return 0;
+}
+function fieldScale(kind){
+  // In reflecting-wall mode, extrema can reach ~2× the progressive-wave values.
+  const r = state.reflectWall ? 2.0 : 1.0;
+  if (kind === "phi") return r * (state.a * state.g / state.omega);
+  if (kind === "u")   return r * (state.a * state.g * state.k / state.omega);
+  if (kind === "w")   return r * (state.a * state.g * state.k / state.omega) * Math.tanh(state.k*state.h);
+  if (kind === "pdyn")return r * (state.a * state.g);
+  return 1;
+}
+
+/* ===== Drawing helpers ===== */
+function drawArrow(px, py, vx, vy){
+  const L = Math.hypot(vx,vy);
+  if (L < 1e-9) return;
+  const ang = Math.atan2(vy,vx);
+  const head = Math.max(6, Math.min(12, L*0.30));
+  const tx = px + vx, ty = py + vy;
+
+  ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(tx,ty);
+  ctx.lineTo(tx - head*Math.cos(ang - Math.PI/6), ty - head*Math.sin(ang - Math.PI/6));
+  ctx.lineTo(tx - head*Math.cos(ang + Math.PI/6), ty - head*Math.sin(ang + Math.PI/6));
+  ctx.closePath(); ctx.fill();
+}
+
+function drawAxesAndGrid(){
+  // subtle grid in screen coords
+  ctx.save();
+  ctx.strokeStyle = "rgba(80,120,180,0.12)";
+  ctx.lineWidth = 1;
+
+  const gx = Math.round(view.W/12);
+  const gy = Math.round(view.H/10);
+  for (let x=0; x<=view.W; x+=gx){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,view.H); ctx.stroke(); }
+  for (let y=0; y<=view.H; y+=gy){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(view.W,y); ctx.stroke(); }
+  ctx.restore();
+
+  // x-axis ticks at bottom of plot area (z=z0)
+  ctx.save();
+  ctx.strokeStyle = "rgba(200,220,255,0.35)";
+  ctx.fillStyle   = "rgba(200,220,255,0.70)";
+  ctx.lineWidth = 1;
+
+  const y0 = toScreen(world.x0, world.z0).y;
+  const tickCount = 5;
+  for (let i=0;i<=tickCount;i++){
+    const xw = world.x0 + (i/tickCount)*(world.x1-world.x0);
+    const p = toScreen(xw, world.z0);
+    ctx.beginPath(); ctx.moveTo(p.x, y0); ctx.lineTo(p.x, y0-8); ctx.stroke();
+    ctx.fillText(`${fmt(xw,0)} m`, p.x+2, y0-10);
+  }
+  ctx.restore();
+}
+
+function drawBathymetry(){
+  const pL = toScreen(world.x0, -state.h);
+  const pR = toScreen(world.x1, -state.h);
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.7)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.65)";
+  ctx.fillText(`      seabed z = −h = −${fmt(state.h,1)} m`, pL.x+8, pL.y-10);
+  ctx.restore();
+}
+
+function drawMeanSurface(){
+  const pL = toScreen(world.x0, 0);
+  const pR = toScreen(world.x1, 0);
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.25)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6,6]);
+  ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pR.x, pR.y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.fillText("mean surface z = 0", pL.x+8, pL.y-8);
+  ctx.restore();
+}
+
+function drawWall(){
+  if (!state.reflectWall) return;
+
+  // Right edge of the view window is the wall (x = world.x1).
+  // Draw 1 px inside the canvas so it is visible.
+  const x = view.W - 1;
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.75)";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, view.H); ctx.stroke();
+
+  // Simple hatch to suggest a solid boundary
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 1;
+  const step = 12;
+  for (let y=-view.H; y<view.H; y+=step){
+    ctx.beginPath();
+    ctx.moveTo(x-14, y);
+    ctx.lineTo(x, y+14);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "rgba(255,255,255,0.70)";
+  ctx.fillText("reflecting wall", x-140, 22);
+  ctx.restore();
+}
+
+function drawFreeSurface(t){
+  const N = Math.max(300, Math.floor(view.W/2));
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,207,92,0.95)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let i=0;i<=N;i++){
+    const x = world.x0 + (i/N)*(world.x1-world.x0);
+    const z = eta(x,t);
+    const p = toScreen(x,z);
+    if (i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+
+  // light fill for water (under the instantaneous surface, but approximated)
+  ctx.globalAlpha = 0.06;
+  ctx.fillStyle = "rgba(64,196,255,1)";
+  ctx.lineTo(toScreen(world.x1, world.z0).x, toScreen(world.x1, world.z0).y);
+  ctx.lineTo(toScreen(world.x0, world.z0).x, toScreen(world.x0, world.z0).y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawColorField(t){
+  if (state.field === "none") return;
+
+  const kind = state.field;
+  const scale = fieldScale(kind) || 1;
+  const nx = 64;
+  const nz = 32;
+
+  // draw only in the water column z∈[-h,0]
+  const zTop = 0;
+  const zBot = -state.h;
+
+  ctx.save();
+  // slightly transparent so grid & lines are visible
+  const alphaBase = 0.90;
+
+  for (let iz=0; iz<nz; iz++){
+    const z0 = zBot + (iz/nz)*(zTop - zBot);
+    const z1 = zBot + ((iz+1)/nz)*(zTop - zBot);
+    const zc = 0.5*(z0+z1);
+
+    const p0 = toScreen(world.x0, z0);
+    const p1 = toScreen(world.x1, z1);
+
+    // Convert this z-strip to screen y bounds
+    const yTop = Math.min(p0.y, p1.y);
+    const yBot = Math.max(p0.y, p1.y);
+    const hPx = (yBot - yTop);
+
+    for (let ix=0; ix<nx; ix++){
+      const x0 = world.x0 + (ix/nx)*(world.x1-world.x0);
+      const x1 = world.x0 + ((ix+1)/nx)*(world.x1-world.x0);
+      const xc = 0.5*(x0+x1);
+
+      const v = fieldValue(kind, xc, zc, t);
+      let s = (scale>0) ? (v/scale) : 0;
+      s = clamp(s, -1, 1);
+
+      const strength = Math.pow(Math.abs(s), 0.75);
+      const rgb = (s>=0) ? mixRGB(rgbBg, rgbA, strength) : mixRGB(rgbBg, rgbB, strength);
+
+      ctx.fillStyle = rgba(rgb, alphaBase);
+      const pA = toScreen(x0, z0);
+      const pB = toScreen(x1, z1);
+      const xPx = Math.abs(pB.x - pA.x);
+      ctx.fillRect(Math.min(pA.x, pB.x), yTop, xPx+1, hPx+1);
+    }
+  }
+
+  // label
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = "rgba(232,240,255,0.85)";
+  const name = ({
+    phi:"ϕ (velocity potential)",
+    u:"u (horizontal velocity)",
+    w:"w (vertical velocity)",
+    pdyn:"p' / ρ (dynamic pressure)"
+  })[kind] || kind;
+
+  ctx.fillText(`Color field: ${name}`, 14, view.H-18);
+  ctx.restore();
+}
+
+function drawVelocityArrows(t){
+  if (!state.showArrows) return;
+
+  const nx = 22;
+  const nz = 10;
+  const zTop = 0;
+  const zBot = -state.h;
+
+  // choose a screen scaling so arrows look nice
+  const umax = Math.max(1e-9, fieldScale("u")); // representative magnitude
+  const wmax = Math.max(1e-9, fieldScale("w"));
+  const vref = Math.max(umax, wmax);
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(64,196,255,0.85)";
+  ctx.fillStyle = "rgba(64,196,255,0.85)";
+  ctx.lineWidth = 1.2;
+
+  for (let iz=0; iz<=nz; iz++){
+    const z = zBot + (iz/nz)*(zTop - zBot);
+    for (let ix=0; ix<=nx; ix++){
+      const x = world.x0 + (ix/nx)*(world.x1-world.x0);
+
+      // Only draw arrows inside the *instantaneous* water domain:
+      // seabed: z >= -h  (already true by construction)
+      // free surface: z <= η(x,t)
+      const zSurf = eta(x, t);
+      if (z > zSurf) continue;
+
+      const u = uVel(x, z, t);
+      const w = wVel(x, z, t);
+
+      // scale to pixels
+      const p = toScreen(x,z);
+      const mag = Math.hypot(u,w);
+      const Lpx = 18 * (mag / (vref + 1e-12));
+      if (Lpx < 1.2) continue;
+
+      let dx = Lpx * (u / (mag + 1e-12));
+      let dy = -Lpx * (w / (mag + 1e-12));
+
+      // If an arrow would poke above the instantaneous free surface, clip it.
+      // (Clipping is done at the same x in screen space; this is accurate enough for short arrows.)
+      if (dy < 0){
+        const pSurf = toScreen(x, zSurf);
+        const yTip = p.y + dy;
+        const yMax = pSurf.y + 1.0; // keep ~1px below the surface line
+        if (yTip < yMax){
+          const s = (yMax - p.y) / dy; // dy < 0 ⇒ 0 < s < 1
+          if (!(s > 0)) continue;
+          dx *= s;
+          dy *= s;
+          if (Math.hypot(dx,dy) < 1.2) continue;
+        }
+      }
+
+      drawArrow(p.x, p.y, dx, dy);
+    }
+  }
+  ctx.restore();
+}
+
+
+/* ===== Tracers ===== */
+function makeDefaultTracers(){
+  state.tracers = [];
+  // mean positions on a grid
+  const nX = 10;
+  const levels = [-0.2, -0.6, -0.85]; // relative depths
+  for (let j=0;j<levels.length;j++){
+    const z0 = levels[j]*state.h;
+    for (let i=0;i<nX;i++){
+      const x0 = (i/(nX-1))* (state.viewN*state.lambda);
+      state.tracers.push({X0:x0, Z0:z0, x:x0, z:z0, trail:[]});
+    }
+  }
+}
+
+function resetTracerStates(){
+  // "No-drift" tracers: keep mean positions fixed at (X0,Z0)
+  // and only draw first-order orbital motion about that mean.
+  for (const tr of state.tracers){
+    tr.x = tr.X0;
+    tr.z = tr.Z0;
+    tr.trail = [];
+  }
+}
+
+function tracerPos(tr, t){
+  // First-order (linear) particle orbit about the *mean* position (X0,Z0).
+  // This intentionally removes any net drift / cumulative advection.
+  //
+  // NOTE: When transient is ON, the wave amplitude is modulated by the envelope.
+  // Here we treat that modulation quasi-steadily, i.e. we scale the orbit size
+  // by the envelope but do not attempt to add mean transport.
+
+  const kh = state.k * state.h;
+  const denom = Math.sinh(kh);
+  if (!Number.isFinite(denom) || Math.abs(denom) < 1e-12){
+    return {x: tr.X0, z: tr.Z0};
+  }
+
+  const kz0 = state.k * (tr.Z0 + state.h);
+  const shapeX = Math.cosh(kz0) / denom;
+  const shapeZ = Math.sinh(kz0) / denom;
+
+  const X0 = tr.X0;
+  const Z0 = tr.Z0;
+
+  // Incident (+x) component
+  const AI = envelopeIncident(X0, t);
+  const phI = phaseI(X0, t);
+  let dx = -(state.a * AI) * shapeX * Math.sin(phI);
+  let dz =  (state.a * AI) * shapeZ * Math.cos(phI);
+
+  // Reflected component (if the right boundary is a wall)
+  if (state.reflectWall){
+    const AR = envelopeReflected(X0, t);
+    const phR = phaseR(X0, t);
+
+    // With our reflected-wave phase definition, the horizontal displacement
+    // contribution has the opposite sign compared to the incident component.
+    dx +=  (state.a * AR) * shapeX * Math.sin(phR);
+    dz +=  (state.a * AR) * shapeZ * Math.cos(phR);
+  }
+
+  let x = X0 + dx;
+  let z = Z0 + dz;
+
+  // Keep tracers in the water column (purely for clean visuals)
+  const eps = 1e-4;
+  z = Math.max(-state.h + eps, z);
+  const zMax = eta(x, t) - eps;
+  if (z > zMax) z = zMax;
+
+  return {x, z};
+}
+
+function updateTracers(t){
+  if (!state.showTracers) return;
+  for (const tr of state.tracers){
+    const p = tracerPos(tr, t);
+    tr.x = p.x;
+    tr.z = p.z;
+    tr.trail.push(p);
+    if (tr.trail.length > state.trailMax) tr.trail.shift();
+  }
+}
+
+function drawTracers(){
+  if (!state.showTracers) return;
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(43,214,123,0.8)";
+  ctx.fillStyle = "rgba(43,214,123,0.95)";
+  ctx.lineWidth = 1.6;
+
+  for (const tr of state.tracers){
+    // trail
+    if (tr.trail.length > 2){
+      ctx.beginPath();
+      const p0 = toScreen(tr.trail[0].x, tr.trail[0].z);
+      ctx.moveTo(p0.x,p0.y);
+      for (let i=1;i<tr.trail.length;i++){
+        const p = toScreen(tr.trail[i].x, tr.trail[i].z);
+        ctx.lineTo(p.x,p.y);
+      }
+      ctx.stroke();
+    }
+
+    // current dot (even if trail is empty)
+    const cur = tr.trail.length ? tr.trail[tr.trail.length-1] : tracerPos(tr, state.t);
+    const pc = toScreen(cur.x, cur.z);
+    ctx.beginPath();
+    ctx.arc(pc.x, pc.y, 3.2, 0, 2*Math.PI);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/* ===== Overlay text ===== */
+
+function updateOverlay(){
+  const overlay = document.getElementById("overlay");
+  const Lx = world.x1 - world.x0;
+  const L = wallX();
+
+  let tWall = "—";
+  let tBack = "—";
+  if (state.transient && Number.isFinite(state.cg) && state.cg > 0){
+    tWall = fmt((L + (state.frontStartM||0)) / state.cg, 2) + " s";
+    tBack = fmt((2*L + (state.frontStartM||0)) / state.cg, 2) + " s";
+  }
+
+  overlay.innerHTML = `
+    <div class="line">
+      <span><b>T</b> = ${fmt(state.T,2)} s</span>
+      <span><b>h</b> = ${fmt(state.h,1)} m</span>
+      <span><b>a</b> = ${fmt(state.a,2)} m</span>
+      <span><b>g</b> = ${fmt(state.g,2)} m/s²</span>
+    </div>
+    <div class="line" style="margin-top:6px">
+      <span><b>ω</b> = ${fmt(state.omega,3)} rad/s</span>
+      <span><b>k</b> = ${fmt(state.k,4)} 1/m</span>
+      <span><b>λ</b> = ${fmt(state.lambda,2)} m</span>
+      <span><b>c</b> = ${fmt(state.c,2)} m/s</span>
+      <span><b>c<sub>g</sub></b> = ${fmt(state.cg,2)} m/s</span>
+    </div>
+    <div class="line" style="margin-top:6px">
+      <span><b>kh</b> = ${fmt(state.kh,3)}</span>
+      <span><b>regime</b>: ${state.regime}</span>
+      <span><b>view</b>: ${fmt(Lx,1)} m (≈ ${fmt(state.viewN,2)} λ)</span>
+      <span><b>right boundary</b>: ${state.reflectWall ? "wall (reflecting)" : "open"}</span>
+      <span><b>transient</b>: ${state.transient ? "on" : "off"}</span>
+    </div>
+    <div class="line" style="margin-top:6px">
+      <span><b>front→wall</b>: ${tWall}</span>
+      <span><b>refl→x=0</b>: ${state.reflectWall ? tBack : "—"}</span>
+    </div>
+  `;
+}
+
+/* ===== Metrics card ===== */
+
+function updateMetricsCard(){
+  const m = document.getElementById("metrics");
+  if (!Number.isFinite(state.k)){
+    m.textContent = "Could not solve dispersion (check parameters).";
+    return;
+  }
+
+  // asymptotic phase speeds
+  const cShallow = Math.sqrt(state.g * state.h);
+  const cDeep = Math.sqrt(state.g / state.k);
+
+  let tWall = NaN;
+  let tBack = NaN;
+  if (state.transient && Number.isFinite(state.cg) && state.cg > 0){
+    const L = wallX();
+    tWall = (L + (state.frontStartM||0)) / state.cg;
+    tBack = (2*L + (state.frontStartM||0)) / state.cg;
+  }
+
+  const msg = `
+    <div><b>Dispersion</b>: ω² = g k tanh(kh)</div>
+    <div style="margin-top:6px">
+      <b>Solution</b>: k = ${fmt(state.k,6)} 1/m → λ = ${fmt(state.lambda,3)} m, c = ${fmt(state.c,3)} m/s
+    </div>
+    <div style="margin-top:6px">
+      <b>Dimensionless</b>: kh = ${fmt(state.kh,3)} → ${state.regime}
+    </div>
+    <div style="margin-top:6px">
+      <b>Right boundary</b>: ${state.reflectWall ? "rigid wall (u=0) → reflection" : "open"}
+    </div>
+    <div style="margin-top:6px">
+      <b>Transient</b>: ${state.transient ? "wave train enters from left with a moving envelope (~cg)" : "steady harmonic field present everywhere"}
+    </div>
+    <div style="margin-top:6px">
+  `;
+  m.innerHTML = msg;
+}
+
+
+
+/* =========================================================
+   Shoaling + Breaking (optional) integrated with reflection/transient
+   - depth varies on the right: h(x)
+   - local dispersion: ω² = g k tanh(kh)
+   - shoaling (qualitative): H(x)=H0*sqrt(cg0/cg(x))
+   - breaking cap: H(x) ≤ γ h(x)
+   - phase integral: θ(x)=∫0^x k(s) ds
+   - transient wavefront uses travel time τ(x)=∫0^x ds/cg(s)
+   ========================================================= */
+
+function depthAt(x){
+  if (!state.shoalOn) return state.h;
+  const Lx = world.x1 - world.x0;
+  const xs = clamp(state.slopeStartFrac, 0.05, 0.98) * Lx;
+  const h0 = state.h;
+  const hr = clamp(state.hRight, 0.2, h0);
+  if (x <= xs) return h0;
+  const s = clamp((x - xs) / Math.max(1e-9, (Lx - xs)), 0, 1);
+  return lerp(h0, hr, s);
+}
+function bedZAt(x){ return -depthAt(x); }
+function inWaterAt(x, z){
+  const h = depthAt(x);
+  return z <= 0 && z >= -h;
+}
+
+function groupVelocity(omega, k, h){
+  if (!(omega>0) || !(k>0) || !(h>0)) return NaN;
+  const c = omega / k;
+  const kh = k*h;
+  const twoKh = 2*kh;
+  let n;
+  if (twoKh > 50){
+    n = 0.5;
+  } else {
+    n = 0.5 * (1 + (2*kh)/Math.sinh(twoKh));
+  }
+  return n * c;
+}
+
+function profileVal(arr, x){
+  const N = shoal.N;
+  const u = (x - shoal.x0) * shoal.invDx;
+  const i = clamp(Math.floor(u), 0, N-2);
+  const t = clamp(u - i, 0, 1);
+  return lerp(arr[i], arr[i+1], t);
+}
+
+function thetaAtX(x){
+  if (!state.shoalOn) return state.k * x;
+  if (!shoal.theta.length) return state.k * x;
+  return profileVal(shoal.theta, x);
+}
+function kAt(x){
+  if (!state.shoalOn) return state.k;
+  if (!shoal.k.length) return state.k;
+  return profileVal(shoal.k, x);
+}
+function cgAt(x){
+  if (!state.shoalOn) return state.cg;
+  if (!shoal.cg.length) return state.cg;
+  return profileVal(shoal.cg, x);
+}
+function tauAtX(x){
+  if (!state.shoalOn){
+    const cg0 = Math.max(1e-12, state.cg);
+    return x / cg0;
+  }
+  if (!shoal.tau.length) return x / Math.max(1e-12, state.cg);
+  return profileVal(shoal.tau, x);
+}
+function aAt(x){
+  if (!state.shoalOn) return state.a;
+  if (!shoal.a.length) return state.a;
+  return profileVal(shoal.a, x);
+}
+function breakingStrengthAt(x){
+  if (!state.shoalOn) return 0;
+  if (!shoal.brk.length) return 0;
+  return profileVal(shoal.brk, x);
+}
+
+function safeCoshOverCosh(kz, kh){
+  // for kz,kh >= 0
+  if (kh > 50){
+    return Math.exp(kz-kh) + Math.exp(-(kz+kh));
+  }
+  return Math.cosh(kz) / Math.cosh(kh);
+}
+function safeSinhOverCosh(kz, kh){
+  if (kh > 50){
+    return Math.exp(kz-kh) - Math.exp(-(kz+kh));
+  }
+  return Math.sinh(kz) / Math.cosh(kh);
+}
+
+function updateShoalingProfile(){
+  shoal.h.length = 0;
+  shoal.k.length = 0;
+  shoal.cg.length = 0;
+  shoal.a.length = 0;
+  shoal.theta.length = 0;
+  shoal.tau.length = 0;
+  shoal.brk.length = 0;
+  shoal.xBreak = NaN;
+  shoal.thetaL = 0;
+  shoal.tauL = 0;
+  shoal.kMax = 0;
+  shoal.uScaleMax = 0;
+  shoal.wScaleMax = 0;
+
+  if (!state.shoalOn) return;
+  if (!Number.isFinite(state.k) || !(state.k>0)) return;
+
+  const N = shoal.N;
+  const Lx = world.x1 - world.x0;
+  shoal.x0 = world.x0;
+  shoal.dx = Lx / (N-1);
+  shoal.invDx = 1 / Math.max(1e-12, shoal.dx);
+
+  const omega = state.omega;
+  const g = state.g;
+  const H0 = 2*state.a;                 // offshore wave height
+
+  // First pass: local h,k,cg and unbroken Hshoal
+  const Hshoal = new Array(N);
+  for (let i=0;i<N;i++){
+    const x = shoal.x0 + i*shoal.dx;
+    const h = clamp(depthAt(x), 0.2, state.h);
+    const k = solveWaveNumber(omega, h, g);
+    const cg = groupVelocity(omega, k, h);
+
+    shoal.h[i] = h;
+    shoal.k[i] = k;
+    shoal.cg[i] = cg;
+    if (Number.isFinite(k)) shoal.kMax = Math.max(shoal.kMax, k);
+
+    // shoaling coefficient based on energy-flux conservation (qualitative)
+    const cg0 = Math.max(1e-12, shoal.cg[0] || state.cg);
+    const Hs = (cg>0) ? (H0 * Math.sqrt(cg0 / (cg + 1e-12))) : NaN;
+    Hshoal[i] = Hs;
+
+    const Hlim = state.gamma * h;
+    const ratio = (Hlim>0 && Number.isFinite(Hs)) ? (Hs / (Hlim + 1e-12)) : 0;
+    const brk = clamp((ratio - 1.0) / 0.25, 0, 1);
+    shoal.brk[i] = brk;
+    if (!Number.isFinite(shoal.xBreak) && ratio > 1.0){
+      shoal.xBreak = x;
+    }
+  }
+
+  // Second pass: apply depth-limited cap H = min(Hshoal, γh) → a(x)
+  let aMax = state.a;
+  for (let i=0;i<N;i++){
+    const h = shoal.h[i];
+    const Hlim = state.gamma * h;
+    const H = Math.min(Hshoal[i], Hlim);
+    const a = 0.5 * (Number.isFinite(H) ? H : 0);
+    shoal.a[i] = a;
+    aMax = Math.max(aMax, a);
+
+    const k = shoal.k[i];
+    if (k>0 && a>0){
+      const uScale = (a * g * k / omega);
+      const wScale = (a * g * k / omega) * Math.tanh(k*h);
+      shoal.uScaleMax = Math.max(shoal.uScaleMax, uScale);
+      shoal.wScaleMax = Math.max(shoal.wScaleMax, wScale);
+    }
+  }
+  state.aMax = aMax;
+
+  // θ(x) = ∫ k(x) dx
+  shoal.theta[0] = 0;
+  for (let i=1;i<N;i++){
+    const k0 = shoal.k[i-1];
+    const k1 = shoal.k[i];
+    const km = (Number.isFinite(k0) && Number.isFinite(k1)) ? 0.5*(k0+k1) : state.k;
+    shoal.theta[i] = shoal.theta[i-1] + km*shoal.dx;
+  }
+  shoal.thetaL = shoal.theta[N-1];
+
+  // τ(x) = ∫ (1/cg(x)) dx
+  shoal.tau[0] = 0;
+  for (let i=1;i<N;i++){
+    const cg0 = Math.max(1e-12, shoal.cg[i-1] || state.cg);
+    const cg1 = Math.max(1e-12, shoal.cg[i]   || state.cg);
+    const inv = 0.5*(1/cg0 + 1/cg1);
+    shoal.tau[i] = shoal.tau[i-1] + inv*shoal.dx;
+  }
+  shoal.tauL = shoal.tau[N-1];
+}
+
+function sanitizeTracersToBathymetry(){
+  // Keep existing tracer mean positions inside the *mean* water column
+  for (const tr of state.tracers){
+    tr.X0 = clamp(tr.X0, world.x0, world.x1);
+    const d = depthAt(tr.X0);
+    tr.Z0 = clamp(tr.Z0, -d + 1e-6, 0);
+  }
+}
+
+// ---- Override: updateDerived to support variable depth ----
+function updateDerived(){
+  state.omega = 2*Math.PI / state.T;
+  state.k = solveWaveNumber(state.omega, state.h, state.g);
+
+  if (!Number.isFinite(state.k) || state.k <= 0){
+    state.lambda = NaN; state.c = NaN; state.cg = NaN; state.kh = NaN; state.regime = "—";
+    return;
+  }
+
+  state.lambda = 2*Math.PI / state.k;
+  state.c = state.omega / state.k;
+
+  state.kh = state.k * state.h;
+  state.cg = groupVelocity(state.omega, state.k, state.h);
+
+  // Regime thresholds (dimensionless)
+  const khShallow = Math.PI / 10;
+  const khDeep = Math.PI;
+  if (state.kh < khShallow) state.regime = "shallow (kh < π/10)";
+  else if (state.kh > khDeep) state.regime = "deep (kh > π)";
+  else state.regime = "intermediate";
+
+  // view extents based on *offshore* wavelength
+  const Lx = state.viewN * state.lambda;
+  world.x0 = 0;
+  world.x1 = Lx;
+
+  // vertical extents (use the deepest of offshore and right depth)
+  const maxDepth = Math.max(state.h, state.shoalOn ? clamp(state.hRight, 0.2, state.h) : state.h);
+  world.z0 = -maxDepth;
+
+  // transient wavefront settings (in meters; based on offshore λ)
+  state.frontStartM = state.frontStartLambda * state.lambda;
+  state.frontWidthM = Math.max(1e-6, state.frontWidthLambda * state.lambda);
+
+  // build shoaling profile (needs world.x1)
+  if (state.shoalOn){
+    updateShoalingProfile();
+  } else {
+    state.aMax = state.a;
+  }
+
+  // show a bit of air above the maximum crest
+  const zTop = Math.max(2*(state.aMax || state.a), 0.12*maxDepth, 0.6);
+  world.z1 = zTop;
+}
+
+// ---- Override: phases (WKB-style) ----
+function phaseI(x, t){
+  return thetaAtX(x) - state.omega*t;
+}
+function phaseR(x, t){
+  const L = wallX();
+  const thL = state.shoalOn ? (shoal.thetaL || thetaAtX(L)) : (state.k*L);
+  return (2*thL - thetaAtX(x)) - state.omega*t;
+}
+
+// ---- Override: transient envelopes using travel time τ(x) ----
+function envelopeIncident(x, t){
+  if (!state.transient) return 1.0;
+  const cg0 = Math.max(1e-12, cgAt(world.x0) || state.cg);
+  const tw = (state.frontWidthM || 1e-6) / cg0;
+  const t0 = (state.frontStartM || 0) / cg0;
+  const s = (t - (t0 + tauAtX(x))) / Math.max(1e-9, tw);
+  return ramp01(s);
+}
+function envelopeReflected(x, t){
+  if (!state.transient) return 1.0;
+  const cg0 = Math.max(1e-12, cgAt(world.x0) || state.cg);
+  const tw = (state.frontWidthM || 1e-6) / cg0;
+  const t0 = (state.frontStartM || 0) / cg0;
+  const L = wallX();
+  const tauL = state.shoalOn ? (shoal.tauL || tauAtX(L)) : (L / cg0);
+  const s = (t - (t0 + 2*tauL - tauAtX(x))) / Math.max(1e-9, tw);
+  return ramp01(s);
+}
+
+// ---- Override: linear wave fields with local (x) structure ----
+function eta(x, t){
+  const a = aAt(x);
+  const AI = envelopeIncident(x,t);
+  const phI = phaseI(x,t);
+  let out = AI * Math.cos(phI);
+
+  if (state.reflectWall){
+    const AR = envelopeReflected(x,t);
+    const phR = phaseR(x,t);
+    out += AR * Math.cos(phR);
+  }
+  return a * out;
+}
+
+function phi(x, z, t){
+  const h = depthAt(x);
+  const k = kAt(x);
+  const a = aAt(x);
+  if (!(k>0) || !(h>0)) return 0;
+
+  const kh = k*h;
+  const kz = k*(z + h);
+  const R = safeCoshOverCosh(Math.max(0,kz), Math.max(1e-12,kh));
+  const coef = (a * state.g / state.omega) * R;
+
+  const AI = envelopeIncident(x,t);
+  const phI = phaseI(x,t);
+  let out = AI * Math.sin(phI);
+
+  if (state.reflectWall){
+    const AR = envelopeReflected(x,t);
+    const phR = phaseR(x,t);
+    out += AR * Math.sin(phR);
+  }
+  return coef * out;
+}
+
+function uVel(x, z, t){
+  const h = depthAt(x);
+  const k = kAt(x);
+  const a = aAt(x);
+  if (!(k>0) || !(h>0)) return 0;
+
+  const kh = k*h;
+  const kz = k*(z + h);
+  const R = safeCoshOverCosh(Math.max(0,kz), Math.max(1e-12,kh));
+  const coef = (a * state.g * k / state.omega) * R;
+
+  const AI = envelopeIncident(x,t);
+  const phI = phaseI(x,t);
+  let out = AI * Math.cos(phI);
+
+  if (state.reflectWall){
+    const AR = envelopeReflected(x,t);
+    const phR = phaseR(x,t);
+    out -= AR * Math.cos(phR); // sign flip for left-going wave
+  }
+  return coef * out;
+}
+
+function wVel(x, z, t){
+  const h = depthAt(x);
+  const k = kAt(x);
+  const a = aAt(x);
+  if (!(k>0) || !(h>0)) return 0;
+
+  const kh = k*h;
+  const kz = k*(z + h);
+  const R = safeSinhOverCosh(Math.max(0,kz), Math.max(1e-12,kh));
+  const coef = (a * state.g * k / state.omega) * R;
+
+  const AI = envelopeIncident(x,t);
+  const phI = phaseI(x,t);
+  let out = AI * Math.sin(phI);
+
+  if (state.reflectWall){
+    const AR = envelopeReflected(x,t);
+    const phR = phaseR(x,t);
+    out += AR * Math.sin(phR);
+  }
+  return coef * out;
+}
+
+function pDynOverRho(x, z, t){
+  const h = depthAt(x);
+  const k = kAt(x);
+  const a = aAt(x);
+  if (!(k>0) || !(h>0)) return 0;
+
+  const kh = k*h;
+  const kz = k*(z + h);
+  const R = safeCoshOverCosh(Math.max(0,kz), Math.max(1e-12,kh));
+  const coef = (a * state.g) * R;
+
+  const AI = envelopeIncident(x,t);
+  const phI = phaseI(x,t);
+  let out = AI * Math.cos(phI);
+
+  if (state.reflectWall){
+    const AR = envelopeReflected(x,t);
+    const phR = phaseR(x,t);
+    out += AR * Math.cos(phR);
+  }
+  return coef * out;
+}
+
+// ---- Override: field scaling (better visuals with shoaling) ----
+function fieldScale(kind){
+  const r = state.reflectWall ? 2.0 : 1.0;
+  const aRef = (state.shoalOn ? (state.aMax || state.a) : state.a);
+  const kRef = (state.shoalOn ? Math.max(state.k, shoal.kMax || state.k) : state.k);
+  const uRef = (state.shoalOn ? Math.max(1e-9, shoal.uScaleMax) : (aRef * state.g * kRef / state.omega));
+  const wRef = (state.shoalOn ? Math.max(1e-9, shoal.wScaleMax) : (aRef * state.g * kRef / state.omega) * Math.tanh(kRef*state.h));
+
+  if (kind === "phi") return r * (aRef * state.g / state.omega);
+  if (kind === "u")   return r * uRef;
+  if (kind === "w")   return r * wRef;
+  if (kind === "pdyn")return r * (aRef * state.g);
+  return 1;
+}
+
+// ---- Override: bathymetry drawing (flat or sloping) ----
+function drawBathymetry(){
+  const N = Math.max(260, Math.floor(view.W/3));
+
+  // Fill the ground below the bed
+  ctx.save();
+  ctx.fillStyle = "rgba(6,10,16,0.85)";
+  ctx.beginPath();
+  for (let i=0;i<=N;i++){
+    const x = world.x0 + (i/N)*(world.x1-world.x0);
+    const z = bedZAt(x);
+    const p = toScreen(x, z);
+    if (i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  const pRB = toScreen(world.x1, world.z0);
+  const pLB = toScreen(world.x0, world.z0);
+  ctx.lineTo(pRB.x, pRB.y);
+  ctx.lineTo(pLB.x, pLB.y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bed line
+  ctx.strokeStyle = "rgba(255,255,255,0.7)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i=0;i<=N;i++){
+    const x = world.x0 + (i/N)*(world.x1-world.x0);
+    const z = bedZAt(x);
+    const p = toScreen(x, z);
+    if (i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+
+  // Labels
+  ctx.fillStyle = "rgba(255,255,255,0.70)";
+  const pL = toScreen(world.x0, bedZAt(world.x0));
+  if (!state.shoalOn){
+    ctx.fillText(`      seabed z = −h = −${fmt(state.h,1)} m`, pL.x+8, pL.y-10);
+  } else {
+    const hR = depthAt(world.x1);
+    ctx.fillText(`      seabed: h(x) shoals ${fmt(state.h,1)} → ${fmt(hR,1)} m`, pL.x+8, pL.y-10);
+
+    // slope start marker
+    const xs = clamp(state.slopeStartFrac, 0.05, 0.98) * (world.x1-world.x0);
+    const pS = toScreen(xs, 0);
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(pS.x, 0); ctx.lineTo(pS.x, view.H); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillText(`slope start`, pS.x+6, 18);
+
+    // breaking marker
+    if (state.showBreaking && Number.isFinite(shoal.xBreak)){
+      const pb = toScreen(shoal.xBreak, 0);
+      ctx.strokeStyle = "rgba(255,99,99,0.85)";
+      ctx.setLineDash([8,6]);
+      ctx.beginPath(); ctx.moveTo(pb.x, 0); ctx.lineTo(pb.x, view.H); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,99,99,0.80)";
+      ctx.fillText(`break @ x≈${fmt(shoal.xBreak,1)} m`, pb.x+6, 34);
+    }
+  }
+
+  ctx.restore();
+}
+
+// ---- Override: free surface drawing (foam + correct water fill) ----
+function drawFreeSurface(t){
+  const N = Math.max(340, Math.floor(view.W/2));
+
+  const xs = new Array(N+1);
+  const zs = new Array(N+1);
+  for (let i=0;i<=N;i++){
+    const x = world.x0 + (i/N)*(world.x1-world.x0);
+    xs[i] = x;
+    zs[i] = eta(x,t);
+  }
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,207,92,0.95)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let i=0;i<=N;i++){
+    const p = toScreen(xs[i], zs[i]);
+    if (i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+
+  // foam overlay (breaking)
+  if (state.shoalOn && state.showBreaking){
+    ctx.lineCap = "round";
+    for (let i=0;i<N;i++){
+      const x0 = xs[i], x1 = xs[i+1];
+      const xm = 0.5*(x0+x1);
+      const b = breakingStrengthAt(xm);
+      if (b <= 0.001) continue;
+
+      // emphasize actual crests (based on η > 0)
+      const aLoc = Math.max(1e-6, aAt(xm));
+      const crest = clamp(eta(xm,t) / ((state.reflectWall?2:1)*aLoc + 1e-12), 0, 1);
+      const alpha = 0.65 * b * Math.pow(crest, 1.6);
+      if (alpha < 0.01) continue;
+
+      const p0 = toScreen(x0, zs[i]);
+      const p1 = toScreen(x1, zs[i+1]);
+      ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+      ctx.lineWidth = 1.5 + 4.0*b*crest;
+      ctx.beginPath();
+      ctx.moveTo(p0.x,p0.y);
+      ctx.lineTo(p1.x,p1.y);
+      ctx.stroke();
+    }
+  }
+
+  // water fill between surface and seabed
+  ctx.globalAlpha = 0.06;
+  ctx.fillStyle = "rgba(64,196,255,1)";
+  ctx.beginPath();
+  {
+    const p0 = toScreen(xs[0], zs[0]);
+    ctx.moveTo(p0.x,p0.y);
+    for (let i=1;i<=N;i++){
+      const p = toScreen(xs[i], zs[i]);
+      ctx.lineTo(p.x,p.y);
+    }
+    for (let i=N;i>=0;i--){
+      const pb = toScreen(xs[i], bedZAt(xs[i]));
+      ctx.lineTo(pb.x,pb.y);
+    }
+    ctx.closePath();
+  }
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ---- Override: color field clipped to instantaneous water domain ----
+function drawColorField(t){
+  if (state.field === "none") return;
+
+  const kind = state.field;
+  const scale = fieldScale(kind) || 1;
+  const nx = 64;
+  const nz = 32;
+
+  const zTop = world.z1;       // allow drawing up to visible top
+  const zBot = world.z0;
+
+  ctx.save();
+  const alphaBase = 0.90;
+
+  for (let iz=0; iz<nz; iz++){
+    const z0 = zBot + (iz/nz)*(zTop - zBot);
+    const z1 = zBot + ((iz+1)/nz)*(zTop - zBot);
+    const zc = 0.5*(z0+z1);
+
+    const p0 = toScreen(world.x0, z0);
+    const p1 = toScreen(world.x1, z1);
+    const yTop = Math.min(p0.y, p1.y);
+    const yBot = Math.max(p0.y, p1.y);
+    const hPx = (yBot - yTop);
+
+    for (let ix=0; ix<nx; ix++){
+      const x0 = world.x0 + (ix/nx)*(world.x1-world.x0);
+      const x1 = world.x0 + ((ix+1)/nx)*(world.x1-world.x0);
+      const xc = 0.5*(x0+x1);
+
+      // clip to water domain
+      if (zc < bedZAt(xc)) continue;
+      if (zc > eta(xc,t)) continue;
+
+      const v = fieldValue(kind, xc, zc, t);
+      let s = (scale>0) ? (v/scale) : 0;
+      s = clamp(s, -1, 1);
+
+      const strength = Math.pow(Math.abs(s), 0.75);
+      const rgb = (s>=0) ? mixRGB(rgbBg, rgbA, strength) : mixRGB(rgbBg, rgbB, strength);
+
+      ctx.fillStyle = rgba(rgb, alphaBase);
+      const pA = toScreen(x0, z0);
+      const pB = toScreen(x1, z1);
+      const xPx = Math.abs(pB.x - pA.x);
+      ctx.fillRect(Math.min(pA.x, pB.x), yTop, xPx+1, hPx+1);
+    }
+  }
+
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = "rgba(232,240,255,0.85)";
+  const name = ({
+    phi:"ϕ (velocity potential)",
+    u:"u (horizontal velocity)",
+    w:"w (vertical velocity)",
+    pdyn:"p' / ρ (dynamic pressure)"
+  })[kind] || kind;
+
+  ctx.fillText(`Color field: ${name}`, 14, view.H-18);
+  ctx.restore();
+}
+
+// ---- Override: velocity arrows clipped to bed + surface ----
+function drawVelocityArrows(t){
+  if (!state.showArrows) return;
+
+  const nx = 22;
+  const nz = 10;
+  const zTop = world.z1;
+  const zBot = world.z0;
+
+  const umax = Math.max(1e-9, fieldScale("u"));
+  const wmax = Math.max(1e-9, fieldScale("w"));
+  const vref = Math.max(umax, wmax);
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(64,196,255,0.85)";
+  ctx.fillStyle = "rgba(64,196,255,0.85)";
+  ctx.lineWidth = 1.2;
+
+  for (let iz=0; iz<=nz; iz++){
+    const z = zBot + (iz/nz)*(zTop - zBot);
+    for (let ix=0; ix<=nx; ix++){
+      const x = world.x0 + (ix/nx)*(world.x1-world.x0);
+
+      if (z < bedZAt(x)) continue;
+      const zSurf = eta(x, t);
+      if (z > zSurf) continue;
+
+      const u = uVel(x, z, t);
+      const w = wVel(x, z, t);
+
+      const p = toScreen(x,z);
+      const mag = Math.hypot(u,w);
+      const Lpx = 18 * (mag / (vref + 1e-12));
+      if (Lpx < 1.2) continue;
+
+      let dx = Lpx * (u / (mag + 1e-12));
+      let dy = -Lpx * (w / (mag + 1e-12));
+
+      // clip above free surface
+      if (dy < 0){
+        const pSurf = toScreen(x, zSurf);
+        const yTip = p.y + dy;
+        const yMax = pSurf.y + 1.0;
+        if (yTip < yMax){
+          const s = (yMax - p.y) / dy;
+          if (!(s > 0)) continue;
+          dx *= s;
+          dy *= s;
+          if (Math.hypot(dx,dy) < 1.2) continue;
+        }
+      }
+
+      drawArrow(p.x, p.y, dx, dy);
+    }
+  }
+  ctx.restore();
+}
+
+// ---- Override: default tracers use local depth ----
+function makeDefaultTracers(){
+  state.tracers = [];
+  const nX = 10;
+  const levels = [-0.2, -0.6, -0.85];
+  const Lx = world.x1 - world.x0;
+
+  for (let i=0;i<nX;i++){
+    const X0 = (i/(nX-1))*Lx;
+    const d = depthAt(X0);
+    for (let j=0;j<levels.length;j++){
+      const Z0 = levels[j]*d;
+      state.tracers.push({X0, Z0, x:X0, z:Z0, trail:[]});
+    }
+  }
+}
+
+// ---- Override: tracer position uses local k/h/a and reflection/transient ----
+function tracerPos(tr, t){
+  const X0 = tr.X0;
+  const Z0 = tr.Z0;
+
+  const h = depthAt(X0);
+  const k = kAt(X0);
+  const a = aAt(X0);
+
+  if (!(k>0) || !(h>0)){
+    return {x: X0, z: Z0};
+  }
+
+  const kh = k*h;
+  const kz0 = k*(Z0 + h);
+
+  function coshOverSinh(kz, kh){
+    kz = Math.max(0, kz);
+    kh = Math.max(1e-12, kh);
+    if (kh > 50){
+      const e2 = Math.exp(-2*kh);
+      const denom = Math.max(1e-12, 1 - e2);
+      return (Math.exp(kz-kh) + Math.exp(-(kz+kh))) / denom;
+    }
+    return Math.cosh(kz) / Math.sinh(kh);
+  }
+  function sinhOverSinh(kz, kh){
+    kz = Math.max(0, kz);
+    kh = Math.max(1e-12, kh);
+    if (kh > 50){
+      const e2 = Math.exp(-2*kh);
+      const denom = Math.max(1e-12, 1 - e2);
+      return (Math.exp(kz-kh) - Math.exp(-(kz+kh))) / denom;
+    }
+    return Math.sinh(kz) / Math.sinh(kh);
+  }
+
+  const shapeX = coshOverSinh(kz0, kh);
+  const shapeZ = sinhOverSinh(kz0, kh);
+
+  // Incident (+x)
+  const AI = envelopeIncident(X0, t);
+  const phI = phaseI(X0, t);
+  let dx = -(a * AI) * shapeX * Math.sin(phI);
+  let dz =  (a * AI) * shapeZ * Math.cos(phI);
+
+  // Reflected (-x)
+  if (state.reflectWall){
+    const AR = envelopeReflected(X0, t);
+    const phR = phaseR(X0, t);
+    dx +=  (a * AR) * shapeX * Math.sin(phR);
+    dz +=  (a * AR) * shapeZ * Math.cos(phR);
+  }
+
+  let x = X0 + dx;
+  let z = Z0 + dz;
+
+  // visual clamp inside water
+  x = clamp(x, world.x0, world.x1);
+  const d = depthAt(x);
+  const eps = 1e-4;
+  z = Math.max(-d + eps, z);
+  const zMax = eta(x, t) - eps;
+  if (z > zMax) z = zMax;
+
+  return {x, z};
+}
+
+// ---- Override: overlay and metrics include shoaling info ----
+function updateOverlay(){
+  const overlay = document.getElementById("overlay");
+  const Lx = world.x1 - world.x0;
+  const L = wallX();
+
+  let tWall = "—";
+  let tBack = "—";
+  if (state.transient){
+    const cg0 = Math.max(1e-12, cgAt(world.x0) || state.cg);
+    const t0 = (state.frontStartM||0) / cg0;
+    const tauL = state.shoalOn ? (shoal.tauL || tauAtX(L)) : (L / cg0);
+    tWall = fmt(t0 + tauL, 2) + " s";
+    tBack = fmt(t0 + 2*tauL, 2) + " s";
+  }
+
+  const shoalLine = state.shoalOn
+    ? `<span><b>shoaling</b>: on (h<sub>right</sub>≈${fmt(depthAt(L),1)} m)</span><span><b>break</b>: ${state.showBreaking && Number.isFinite(shoal.xBreak) ? "x≈"+fmt(shoal.xBreak,1)+" m" : "—"}</span>`
+    : `<span><b>shoaling</b>: off</span>`;
+
+  overlay.innerHTML = `
+    <div class="line">
+      <span><b>T</b> = ${fmt(state.T,2)} s</span>
+      <span><b>h</b> = ${fmt(state.h,1)} m</span>
+      <span><b>a</b> = ${fmt(state.a,2)} m</span>
+      <span><b>g</b> = ${fmt(state.g,2)} m/s²</span>
+    </div>
+    <div class="line" style="margin-top:6px">
+      <span><b>ω</b> = ${fmt(state.omega,3)} rad/s</span>
+      <span><b>k</b> = ${fmt(state.k,4)} 1/m</span>
+      <span><b>λ</b> = ${fmt(state.lambda,2)} m</span>
+      <span><b>c</b> = ${fmt(state.c,2)} m/s</span>
+      <span><b>c<sub>g</sub></b> = ${fmt(state.cg,2)} m/s</span>
+    </div>
+    <div class="line" style="margin-top:6px">
+      <span><b>kh</b> = ${fmt(state.kh,3)}</span>
+      <span><b>regime</b>: ${state.regime}</span>
+      <span><b>view</b>: ${fmt(Lx,1)} m (≈ ${fmt(state.viewN,2)} λ)</span>
+      <span><b>right boundary</b>: ${state.reflectWall ? "wall (reflecting)" : "open"}</span>
+      <span><b>transient</b>: ${state.transient ? "on" : "off"}</span>
+    </div>
+    <div class="line" style="margin-top:6px">
+      ${shoalLine}
+    </div>
+    <div class="line" style="margin-top:6px">
+      <span><b>front→wall</b>: ${tWall}</span>
+      <span><b>refl→x=0</b>: ${state.reflectWall ? tBack : "—"}</span>
+    </div>
+  `;
+}
+
+function updateMetricsCard(){
+  const m = document.getElementById("metrics");
+  if (!Number.isFinite(state.k)){
+    m.textContent = "Could not solve dispersion (check parameters).";
+    return;
+  }
+
+  const cShallow = Math.sqrt(state.g * state.h);
+  const cDeep = Math.sqrt(state.g / state.k);
+
+  let tWall = NaN;
+  let tBack = NaN;
+  if (state.transient){
+    const L = wallX();
+    const cg0 = Math.max(1e-12, cgAt(world.x0) || state.cg);
+    const t0 = (state.frontStartM||0) / cg0;
+    const tauL = state.shoalOn ? (shoal.tauL || tauAtX(L)) : (L / cg0);
+    tWall = t0 + tauL;
+    tBack = t0 + 2*tauL;
+  }
+
+  const shoalMsg = state.shoalOn ? `
+    <div style="margin-top:6px">
+      <b>Shoaling</b>: h(x) varies on right; solves local k(x) from dispersion; uses H(x)=H<sub>0</sub>√(c<sub>g0</sub>/c<sub>g</sub>(x)); breaks when H &gt; γh and is capped to H = γh.
+    </div>
+    <div style="margin-top:6px">
+      <b>Beach</b>: h<sub>right</sub> ≈ ${fmt(depthAt(wallX()),1)} m · slope starts at x/L = ${fmt(state.slopeStartFrac,2)} · γ = ${fmt(state.gamma,2)}
+    </div>
+  ` : ``;
+
+  const msg = `
+    <div><b>Dispersion</b>: ω² = g k tanh(kh)</div>
+    <div style="margin-top:6px">
+      <b>Offshore solution</b>: k = ${fmt(state.k,6)} 1/m → λ = ${fmt(state.lambda,3)} m, c = ${fmt(state.c,3)} m/s
+    </div>
+    <div style="margin-top:6px">
+      <b>Dimensionless</b>: kh = ${fmt(state.kh,3)} → ${state.regime}
+    </div>
+    <div style="margin-top:6px">
+      <b>Right boundary</b>: ${state.reflectWall ? "rigid wall (u=0) → reflection" : "open"}
+    </div>
+    <div style="margin-top:6px">
+      <b>Transient</b>: ${state.transient ? "wave train enters from left with a moving envelope" : "steady harmonic field present everywhere"}
+    </div>
+    <div style="margin-top:6px">
+      <b>Front timing</b>: wall arrival ≈ ${Number.isFinite(tWall) ? fmt(tWall,2)+" s" : "—"} · reflection reaches x=0 ≈ ${state.reflectWall && Number.isFinite(tBack) ? fmt(tBack,2)+" s" : "—"}
+    </div>
+  `;
+  m.innerHTML = msg;
+}
+/* ===== UI wiring ===== */
+
+const elT = document.getElementById("T");
+const elH = document.getElementById("h");
+const elA = document.getElementById("a");
+const elG = document.getElementById("g");
+const elViewN = document.getElementById("viewN");
+const elSpeed = document.getElementById("speed");
+const elField = document.getElementById("field");
+const elArrows = document.getElementById("arrows");
+const elTracers = document.getElementById("tracers");
+const elWall = document.getElementById("wall");
+const elTransient = document.getElementById("transient");
+const elFrontStart = document.getElementById("frontStart");
+const elFrontWidth = document.getElementById("frontWidth");
+const elShoalOn = document.getElementById("shoalOn");
+const elHRight = document.getElementById("hRight");
+const elSlopeStart = document.getElementById("slopeStart");
+const elGamma = document.getElementById("gamma");
+const elShowBreaking = document.getElementById("showBreaking");
+const btnResetTracers = document.getElementById("resetTracers");
+const btnResetTime = document.getElementById("resetTime");
+const statusEl = document.getElementById("status");
+
+function refreshFromUI(){
+  const wasWall = state.reflectWall;
+  const wasTransient = state.transient;
+  const wasShoal = !!state.shoalOn;
+
+  state.T = parseFloat(elT.value);
+  state.h = parseFloat(elH.value);
+  state.a = parseFloat(elA.value);
+  state.g = parseFloat(elG.value);
+  state.viewN = parseFloat(elViewN.value);
+  state.speed = parseFloat(elSpeed.value);
+  state.field = elField.value;
+  state.showArrows = !!elArrows.checked;
+  state.showTracers = !!elTracers.checked;
+
+  state.reflectWall = !!elWall.checked;
+  state.transient = !!elTransient.checked;
+  state.frontStartLambda = parseFloat(elFrontStart.value);
+  state.frontWidthLambda = parseFloat(elFrontWidth.value);
+
+  // shoaling / breaking controls
+  if (elShoalOn){
+    state.shoalOn = !!elShoalOn.checked;
+    state.hRight = parseFloat(elHRight.value);
+    state.slopeStartFrac = parseFloat(elSlopeStart.value);
+    state.gamma = parseFloat(elGamma.value);
+    state.showBreaking = !!elShowBreaking.checked;
+
+    // disable sliders when feature is off (still shows values)
+    const dis = !state.shoalOn;
+    elHRight.disabled = dis;
+    elSlopeStart.disabled = dis;
+    elGamma.disabled = dis;
+    elShowBreaking.disabled = dis;
+  }
+
+
+  // disable envelope sliders when transient is off (still shows values)
+  elFrontStart.disabled = !state.transient;
+  elFrontWidth.disabled = !state.transient;
+
+  updateDerived();
+  updateOverlay();
+  updateMetricsCard();
+
+  // keep tracers consistent with new wavelength/depth if none exist
+  if (state.tracers.length === 0) makeDefaultTracers();
+
+  // avoid visually confusing trails when switching boundary condition / transient mode
+  if (state.reflectWall !== wasWall || state.transient !== wasTransient || (!!state.shoalOn !== wasShoal)){
+    sanitizeTracersToBathymetry();
+    resetTracerStates();
+  }
+}
+
+[elT, elH, elA, elG, elViewN, elSpeed, elField, elFrontStart, elFrontWidth].forEach(el => el.addEventListener("input", refreshFromUI));
+[elArrows, elTracers, elWall, elTransient].forEach(el => el.addEventListener("change", refreshFromUI));
+
+// Shoaling controls
+if (elShoalOn) elShoalOn.addEventListener("change", refreshFromUI);
+if (elShowBreaking) elShowBreaking.addEventListener("change", refreshFromUI);
+[elHRight, elSlopeStart, elGamma].forEach(el => { if (el) el.addEventListener("input", refreshFromUI); });
+
+
+
+btnResetTracers.addEventListener("click", ()=>{
+  makeDefaultTracers();
+  statusEl.textContent = "Tracers reset";
+});
+btnResetTime.addEventListener("click", ()=>{
+  state.t = 0;
+  resetTracerStates();
+  statusEl.textContent = "Time reset";
+});
+
+/* ===== Interaction: click to add tracer ===== */
+canvas.addEventListener("mousedown", (ev)=>{
+  const r = canvas.getBoundingClientRect();
+  const p = toWorld(ev.clientX - r.left, ev.clientY - r.top);
+
+  const X0 = clamp(p.x, world.x0, world.x1);
+  const hLoc = depthAt(X0);
+  if (!(p.z <= 0 && p.z >= -hLoc)) {
+    statusEl.textContent = "Click inside the water column (z between local seabed and 0)";
+    return;
+  }
+
+  // mean position uses clicked coordinates as X0,Z0
+  const Z0 = clamp(p.z, -hLoc, 0);
+  const tr = { X0, Z0, x:X0, z:Z0, trail:[] };
+  state.tracers.push(tr);
+  statusEl.textContent = `Tracer added at (X0,Z0)=(${fmt(tr.X0,2)} m, ${fmt(tr.Z0,2)} m)`;
+});
+
+/* ===== Shortcuts ===== */
+window.addEventListener("keydown", (e)=>{
+  const k = e.key;
+  if (k === " "){
+    state.paused = !state.paused;
+    statusEl.textContent = state.paused ? "Paused" : "Running";
+    e.preventDefault();
+  } else if (k.toLowerCase() === "r"){
+    makeDefaultTracers();
+    statusEl.textContent = "Tracers reset";
+  } else if (k === "0"){
+    state.t = 0;
+    resetTracerStates();
+    statusEl.textContent = "Time reset";
+  } else if (k === "["){
+    state.T = clamp(state.T - 0.2, parseFloat(elT.min), parseFloat(elT.max));
+    elT.value = state.T; refreshFromUI();
+  } else if (k === "]"){
+    state.T = clamp(state.T + 0.2, parseFloat(elT.min), parseFloat(elT.max));
+    elT.value = state.T; refreshFromUI();
+  } else if (k === "-" ){
+    state.h = clamp(state.h - 1.0, parseFloat(elH.min), parseFloat(elH.max));
+    elH.value = state.h; refreshFromUI();
+  } else if (k === "="){
+    state.h = clamp(state.h + 1.0, parseFloat(elH.min), parseFloat(elH.max));
+    elH.value = state.h; refreshFromUI();
+  }
+});
+
+/* ===== Main loop ===== */
+function frame(now){
+  const dtReal = Math.min(0.05, (now - state.last)/1000);
+  state.last = now;
+
+  if (!state.paused){
+    const dt = dtReal * state.speed;
+    state.t += dt;
+    updateTracers(state.t);
+  }
+
+  // draw
+  ctx.fillStyle = "#0a1522";
+  ctx.fillRect(0,0,view.W,view.H);
+
+  drawColorField(state.t);
+  drawAxesAndGrid();
+  drawBathymetry();
+  drawMeanSurface();
+  drawFreeSurface(state.t);
+  drawWall();
+  drawVelocityArrows(state.t);
+  drawTracers();
+
+  requestAnimationFrame(frame);
+}
+
+/* ===== Init ===== */
+(function init(){
+  refreshFromUI();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
